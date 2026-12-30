@@ -1,3 +1,4 @@
+import { registerFeed, type FeedRegistry } from "./work-feed";
 import { RuntimeMap } from './types';
 import { createChannelPlugin } from './channel';
 import { getTelegramUserbotCliDescriptors, registerTelegramUserbotCli } from './cli';
@@ -12,6 +13,8 @@ const plugin = {
     const runtimes: RuntimeMap = new Map();
     const guards: GuardRegistry = new Map();
     registerInboundGuardStatus(api, guards);
+    const feeds: FeedRegistry = new Map();
+    registerFeed(api, feeds);
 
     api.registerCli(({ program, config }: { program: any; config: any }) => {
       registerTelegramUserbotCli(program, config);
@@ -22,7 +25,7 @@ const plugin = {
 
     // api.runtime carries the media-understanding pipeline; without it an
     // inbound voice note has nothing to be turned into words with.
-    api.registerChannel({ plugin: createChannelPlugin(runtimes, api?.runtime, guards) });
+    api.registerChannel({ plugin: createChannelPlugin(runtimes, api?.runtime, guards, feeds) });
   }
 };
 

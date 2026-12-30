@@ -2,7 +2,7 @@
   "id": "clawgram",
   "name": "Clawgram",
   "description": "Clawgram — personal Telegram (MTProto userbot) channel for OpenClaw. Your AI assistant reads and responds as you.",
-  "version": "2.31.1",
+  "version": "2.32.0",
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
@@ -463,6 +463,7 @@
                   },
                   "description": "Chat ids the account may read history and membership for. Absent means no restriction; an empty array denies everything."
                 },
+                "workFeed": { "type": "boolean", "description": "Publish short-lived operator-only snapshots of scheduledReadTargets in memory. Roster metadata requires discoverChats." },
                 "scheduledReadTargets": {
                   "type": "array",
                   "items": { "type": "string", "pattern": "^-[1-9][0-9]*(:topic:[1-9][0-9]*)?$" },

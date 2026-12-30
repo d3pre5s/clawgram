@@ -37,6 +37,7 @@ export type PluginConfig = {
    * and `groups`, which gate inbound handling, not history access.
    */
   readChats?: string[];
+  workFeed?: boolean;
   scheduledReadTargets?: string[];
   /**
    * Chats the account may MANAGE (2.12.0): add and remove members, appoint

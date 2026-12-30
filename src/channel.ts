@@ -119,7 +119,9 @@ function warnAboutHandleAllowlistEntries(cfg: any, accountId: string): void {
   });
 }
 
-export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: PluginRuntime, guards: GuardRegistry = new Map()) => {
+import { createFeed, type FeedRegistry } from "./work-feed";
+
+export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: PluginRuntime, guards: GuardRegistry = new Map(), feeds: FeedRegistry = new Map()) => {
   const resolveRuntimeAccountId = (cfg: any, preferred?: string | null): string | undefined => {
     const configured = resolveConfiguredAccountId(cfg, preferred);
     if (configured && runtimes.has(configured)) {
@@ -345,6 +347,9 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
         guards.set(accountId, guard);
         const eventHandler = async (event: unknown) => { await guard.accept(event); };
         client.addEventHandler(eventHandler, eventBuilder);
+        const feed = createFeed(cfg, accountId, gram);
+        feeds.set(accountId, feed.get);
+        feed.start();
         guard.start();
         if (guard.status().errorCode) log?.warn?.("clawgram inbound guard unavailable", { accountId, errorCode: guard.status().errorCode });
 
@@ -379,6 +384,8 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
         client.addEventHandler(joinEventHandler, joinEventBuilder);
 
         await waitUntilAbort(ctx.abortSignal, async () => {
+          feed.stop();
+          if (feeds.get(accountId) === feed.get) feeds.delete(accountId);
           guard.stop();
           nearbyConversation.close();
           client.removeEventHandler(eventHandler, eventBuilder);

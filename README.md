@@ -1059,3 +1059,21 @@ Changes per version: [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT
+
+### Scheduled work feeds
+
+For background jobs, set `scheduledReadTargets` on the account to exact numeric
+group addresses such as `["-1001234:topic:17"]`. A group address without a
+topic includes the entire group. The existing `readChats` policy still applies.
+Compatible Gateway versions can pass a live authorization for scheduled reads.
+
+For scheduled command workers, separately enable `workFeed: true` on the
+account to collect recent messages in memory. This polls Telegram even when no
+worker is running. Set a small list of targets. The provider requests up to 200
+messages per topic every 40 seconds and 100 per group every ten minutes. With
+`discoverChats: true`, it also collects group dialog and join metadata.
+The admin-only `clawgram.workFeed.snapshot` RPC takes `accountId` and `key`
+(an exact target or `roster`). It can only retrieve an existing snapshot.
+Snapshots expire after two polling intervals. Check `startedAt` (Unix
+milliseconds) and `data.truncated` before using a result. Stop the account
+to discard the cache. Treat snapshots as private correspondence.

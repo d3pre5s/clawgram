@@ -9,7 +9,13 @@ recorded in `git log` only.
 
 ## [Unreleased]
 
+## [2.32.0] — 2026-12-30
+
 ### Added
+
+- Scheduled Telegram reads with per-account topic checks on compatible hosts.
+- Optional in-memory work feeds for explicitly configured group and topic sources.
+  Only Gateway administrators can retrieve a cached snapshot.
 
 - Opt-in owner DM recovery guard: two-minute history reconciliation, durable
   claims shared with live events, bounded catch-up, uncertainty reporting and
