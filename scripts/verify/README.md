@@ -16,6 +16,7 @@ npm run build
 | `gramjs-wiring.cjs` | proxy reaches `TelegramClient`; no `MTProxy`/`secret` key; MTProxy transport not selected; invalid proxy throws without leaking the password | no |
 | `auth-preserves-proxy.cjs` | `--auth` updates credentials without erasing an existing `proxy` block, JSON5 comments intact | no |
 | `socks-proxy-sim.cjs` | GramJS really dials Telegram through a live local SOCKS4/SOCKS5 server; credentials go over RFC 1929; control case sends nothing | loopback only |
+| `scheduled-reads.mjs /path/to/isolated/node_modules` | Calls the OpenClaw 2026.12.23 dispatcher with a test registry and a fake Telegram client. Checks scheduled reads, topic isolation, 13 attachments and revocation. Requires that exact OpenClaw package and its dependencies in a separate directory. | no |
 | `action-probe.cjs` | every action spelling × parameter set × three account configs, on recording fake runtimes; each outcome (answer or error, plus runtime calls) is compared with `action-probe.snapshot.json`. Zero differences = a refactor of `channel.ts` changed no behaviour. `--write` re-records after an intended change (D2-05) | no |
 
 ```bash

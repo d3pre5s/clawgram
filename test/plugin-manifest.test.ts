@@ -445,3 +445,12 @@ describe("openclaw.plugin.json per-group scope keys", () => {
     }
   });
 });
+
+test("scheduled reads require explicit group or topic addresses", () => {
+  for (const scheduledReadTargets of [ [], [ "-1001234", "-1001235:topic:17" ] ]) {
+    assert.ok(validateAccount({ ...BASE_ACCOUNT, scheduledReadTargets }).ok);
+  }
+  for (const value of [ "*", "777000", "-1001234:topic:0", "-1001234:topic:*" ]) {
+    assert.equal(validateAccount({ ...BASE_ACCOUNT, scheduledReadTargets: [ value ] }).ok, false);
+  }
+});

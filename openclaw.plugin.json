@@ -463,6 +463,12 @@
                   },
                   "description": "Chat ids the account may read history and membership for. Absent means no restriction; an empty array denies everything."
                 },
+                "scheduledReadTargets": {
+                  "type": "array",
+                  "items": { "type": "string", "pattern": "^-[1-9][0-9]*(:topic:[1-9][0-9]*)?$" },
+                  "uniqueItems": true,
+                  "description": "Exact group or forum topic addresses for host-authorized background reads. Empty by default. Also subject to readChats."
+                },
                 "sendChats": {
                   "type": "array",
                   "items": {

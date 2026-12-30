@@ -13,6 +13,7 @@ import type { GramJsClientManager } from "./gramjs-client";
  * is not its own; the last one throws for a name nobody claims.
  */
 export type ActionContext = {
+  invocation?: import("./read-authority").ReadInvocation;
   /** The spelling the caller used; `canonical` is what it resolves to. */
   action: string;
   canonical: string;

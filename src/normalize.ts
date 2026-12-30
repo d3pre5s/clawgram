@@ -55,7 +55,7 @@ function toTimestamp(value: unknown): number | undefined {
   return undefined;
 }
 
-function resolveMessageThreadId(msg: any): string | undefined {
+export function resolveMessageThreadId(msg: any): string | undefined {
   const isForumTopic = msg?.replyTo?.forumTopic === true || msg?.forumTopic === true;
   if (!isForumTopic) {
     return undefined;

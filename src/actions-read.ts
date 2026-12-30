@@ -8,7 +8,9 @@ import { INBOUND_MEDIA_MAX_BYTES, understandAttachmentFile } from "./attachments
 import { describeChat, parseChatInfoParams } from "./chat-info";
 import { isChatDiscoveryEnabled, parseDialogsParams } from "./dialogs";
 import { fetchedMediaFileName, parseFetchMediaParams } from "./fetch-media";
-import { isChatReadable, parseListMessagesParams, parseListParticipantsParams } from "./history";
+import { resolveMessageThreadId, toStringId } from "./normalize";
+import { checkReadResult, readFence } from "./read-authority";
+import { isChatReadable, parseMessageId, parseListMessagesParams, parseListParticipantsParams } from "./history";
 import {
   parseJoinsParams,
   readJoinRecords,
@@ -38,6 +40,9 @@ const FETCHED_MEDIA_TTL_MS = 60 * 60 * 1000;
 export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
   const { canonical, params, cfg, accountId, toolContext, pluginRuntime, resolveRuntimeAccountId, requireRuntimeFor } = ctx;
 
+  const gate = (account: string, target: string, topic?: number) =>
+    readFence(ctx.invocation ?? ctx, account, target, topic, cfg?.channels?.clawgram?.accounts?.[ account ]?.scheduledReadTargets);
+
   // `read` is what OpenClaw core dispatches (`openclaw message read`,
   // MCP `messages_read`); `list` resolves to it too.
   if (canonical === "read") {
@@ -57,9 +62,15 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
       throw new Error(`clawgram: not-allowed-chat ${listParams.target}`);
     }
 
+    const fence = gate(listAccountId, listParams.target, listParams.messageThreadId);
     const listGram = requireRuntimeFor(listAccountId);
 
     const history = await listGram.listMessages(listParams);
+    if (fence) {
+      fence.check();
+      if (history.chatId !== fence.chat) throw new Error("clawgram: unexpected history chat");
+      for (const msg of history.messages) checkReadResult(fence, msg.chatId, msg.messageThreadId);
+    }
 
     // Metadata only. Message text is the user's correspondence and has no
     // business in a log that is read while debugging something else.
@@ -107,6 +118,9 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
       throw new Error(`clawgram: not-allowed-chat ${fetchParams.target}`);
     }
 
+    const topic = parseMessageId(params.threadId ?? params.topicId ?? params.messageThreadId, "threadId");
+    const fence = gate(fetchAccountId, fetchParams.target, topic);
+    if (fence && fetchParams.mode !== "file") throw new Error("clawgram: scoped attachment requires file mode");
     const fetchGram = requireRuntimeFor(fetchAccountId);
 
     // Fetching is a read: a dry run answers for real, the same way `read`
@@ -114,6 +128,14 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
     // directory this channel prunes — so a rehearsal that reported
     // "would fetch" would only teach the agent to ask twice.
     const found = await fetchGram.getMessageById(fetchParams.target, fetchParams.messageId);
+    if (fence) {
+      fence.check();
+      const raw = found.message as any;
+      if (found.chatId !== fence.chat || (raw && toStringId(raw.id) !== String(fetchParams.messageId))) {
+        throw new Error("clawgram: unexpected attachment source");
+      }
+      if (raw) checkReadResult(fence, toStringId(raw.chatId) ?? found.chatId, resolveMessageThreadId(raw));
+    }
     const fetchChatId = found.chatId ?? fetchParams.target;
     if (!found.message) {
       actionLog.info("clawgram fetch-media found no message", {
@@ -170,6 +192,7 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
     // success branch used to, so a message without media, a video, or a
     // failed download each left a directory behind for good (audit r3 V1-10).
     try {
+      fence?.check();
       const downloaded = await downloadMessageMediaToFile({
         client: fetchGram.getClient() as any,
         message: found.message,
@@ -184,6 +207,7 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
         }),
       });
 
+      fence?.check();
       if (!downloaded) {
         // Three different nothings, and the agent has to be able to tell
         // them apart: a message with no attachment, an attachment this
@@ -260,6 +284,7 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
         chatId: fetchChatId,
         messageId: String(fetchParams.messageId),
         mode: fetchParams.mode,
+        ...(topic || fence?.topic ? { messageThreadId: resolveMessageThreadId(found.message) } : {}),
         media: downloaded.media,
         understanding: downloaded.understanding,
         filePath: fetchParams.mode === "read" && !pdfNeedsFile ? undefined : downloaded.path,
@@ -386,7 +411,12 @@ export async function handleReadAction(ctx: ActionContext): Promise<unknown> {
       name: "topics",
       parse: () => parseTopicsParams(params),
       target: (p) => p.target,
-      run: ({ parsed, gram }) => gram().listTopics(parsed),
+      run: async ({ parsed, gram, accountId }) => {
+        const fence = gate(accountId, parsed.target);
+        const result = await gram().listTopics(parsed);
+        checkReadResult(fence, result.chatId);
+        return result;
+      },
       after: (p, f) => ({
         target: p.target,
         limit: p.limit,

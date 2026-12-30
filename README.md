@@ -760,6 +760,33 @@ Bindings
 ```
 
 
+## Scheduled reads
+
+On OpenClaw 2026.12.23, a native scheduled turn can use the `message` tool to
+read history, list forum topics or fetch a file. The Gateway checks the job's
+authorization. Clawgram checks the account's `readChats` and
+`scheduledReadTargets` before reading. Scheduled targets default to an empty list.
+
+Example account settings under `channels.clawgram.accounts.default`.
+
+```json
+{
+  "readChats": ["-1001234", "-1001235"],
+  "scheduledReadTargets": ["-1001234", "-1001235:topic:17"]
+}
+```
+
+This allows whole-chat history and `thread-list` for the first group. For the
+second group, pass `threadId: 17` with `read` or `download-file`. The latter
+also needs the message ID and `mode: "file"`. Clawgram checks the message's
+actual topic before it downloads the bytes. A whole-chat grant exposes the
+whole history, so omit it when only a single topic should be visible.
+
+A system timer or shell command calling `message.action` does not inherit
+the scheduled turn's authority. Run the read within the native turn. Passing
+a `scheduledAccess` parameter cannot authorize a read. No send or management
+permissions are granted by this setting.
+
 ## Actions and the names that reach them
 
 Two grammars name the same actions. The **native** names (`read`, `participants`, `topics`,

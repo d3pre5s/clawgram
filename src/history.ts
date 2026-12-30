@@ -16,7 +16,7 @@ export const HISTORY_MAX_LIMIT = 500;
 import { describeMedia, type HistoryMedia } from "./media";
 import { resolveActiveUsername, readChatTargetParam } from "./helpers";
 import { TELEGRAM_SERVICE_CHAT_ID } from "./constants";
-import { toStringId } from "./normalize";
+import { resolveMessageThreadId, toStringId } from "./normalize";
 
 export type ListMessagesParams = {
   target: string;
@@ -519,7 +519,7 @@ export function normalizeHistoryMessage(msg: any, fallbackChatId?: string): Hist
     sentAt: timestamp === undefined ? undefined : new Date(timestamp * 1000).toISOString(),
     replyToMessageId: toStringId(msg?.replyTo?.replyToMsgId) ?? toStringId(msg?.replyToMsgId),
     replyQuoteText: resolveHistoryReplyQuote(msg),
-    messageThreadId: toStringId(msg?.replyTo?.replyToTopId) ?? toStringId(msg?.replyToTopId),
+    messageThreadId: resolveMessageThreadId(msg) ?? toStringId(msg?.replyTo?.replyToTopId) ?? toStringId(msg?.replyToTopId),
     media: describeMedia(msg?.media),
     isOutgoing: msg?.out === true,
   };

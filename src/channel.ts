@@ -38,7 +38,8 @@ const CHANNEL_CAPABILITIES: ChannelCapabilities = {
     },
   },
 };
-import { waitUntilAbort } from "openclaw/plugin-sdk/channel-runtime";
+import { readGates, type ReadInvocation } from "./read-authority";
+import { waitUntilAbort } from "openclaw/plugin-sdk/channel-outbound";
 import { extractToolSend } from "openclaw/plugin-sdk/tool-send";
 import type { ChannelCapabilities } from "openclaw/plugin-sdk";
 import type { PluginRuntime } from "openclaw/plugin-sdk/plugin-runtime";
@@ -534,6 +535,7 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
     },
 
     actions: {
+      ...readGates,
       describeMessageTool: ({ cfg, accountId }: { cfg: any; accountId?: string | null }) => {
         const resolvedAccountId = resolveRuntimeAccountId(cfg, accountId);
         if (!resolvedAccountId) {
@@ -615,21 +617,7 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
 
       extractToolSend: ({ args }: { args: Record<string, unknown> }) => extractToolSend(args, "sendMessage"),
 
-      handleAction: async ({
-        action,
-        params,
-        cfg,
-        accountId,
-        dryRun: dryRunFlag,
-        toolContext,
-        // Core scopes every action to the media roots the agent may read, and
-        // bundled channels enforce them. This one used to take `filePath`
-        // verbatim, so a path naming the secret store or the config holding
-        // `sessionString` was uploaded like any attachment.
-        mediaLocalRoots,
-        mediaReadFile,
-        mediaAccess,
-      }: {
+      handleAction: async (invocation: ReadInvocation & {
         action: string;
         params: Record<string, unknown>;
         cfg: any;
@@ -643,6 +631,8 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
         mediaReadFile?: (filePath: string) => Promise<Buffer>;
         mediaAccess?: { localRoots?: readonly string[]; readFile?: (filePath: string) => Promise<Buffer> };
       }) => {
+        const { action, params, cfg, accountId, dryRun: dryRunFlag, toolContext,
+          mediaLocalRoots, mediaReadFile, mediaAccess } = invocation;
         const allowedMediaRoots = mediaLocalRoots ?? mediaAccess?.localRoots;
         const readMedia = mediaReadFile ?? mediaAccess?.readFile;
         // Core passes the flag beside `params`; callers write it inside.
@@ -655,7 +645,7 @@ export const createChannelPlugin = (runtimes: RuntimeMap, pluginRuntime?: Plugin
         // through to the unsupported-action error, as before.
         const canonical = canonicalAction(action);
         const context: ActionContext = {
-          action, canonical, params, cfg, accountId, dryRun, toolContext,
+          invocation, action, canonical, params, cfg, accountId, dryRun, toolContext,
           allowedMediaRoots, readMedia, pluginRuntime,
           resolveRuntimeAccountId, requireRuntimeFor,
         };

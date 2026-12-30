@@ -18,15 +18,15 @@ import {
 import {
   dispatchInboundDirectDmWithRuntime,
   resolveInboundDirectDmAccessWithRuntime,
-} from "openclaw/plugin-sdk/direct-dm";
+} from "openclaw/plugin-sdk/channel-inbound";
 import {
   resolveInboundMentionDecision,
 } from "openclaw/plugin-sdk/channel-inbound";
-import { createChannelReplyPipeline } from "openclaw/plugin-sdk/channel-reply-pipeline";
+import { createChannelMessageReplyPipeline } from "openclaw/plugin-sdk/channel-outbound";
 import { resolveInboundRouteEnvelopeBuilderWithRuntime } from "openclaw/plugin-sdk/inbound-envelope";
 import type { ResolvedAgentRoute } from "openclaw/plugin-sdk/routing";
 import type { PluginRuntime } from "openclaw/plugin-sdk/plugin-runtime";
-import { buildInboundReplyDispatchBase } from "openclaw/plugin-sdk/inbound-reply-dispatch";
+import { resolveInboundReplyDispatchCounts } from "openclaw/plugin-sdk/inbound-reply-dispatch";
 import { TELEGRAM_SERVICE_CHAT_ID } from "./constants";
 import { normalizeTelegramEvent } from "./normalize";
 import { resolveAgentReactionGuidance } from "./reactions";
@@ -735,16 +735,7 @@ export async function handleInboundEvent(event: unknown, ctx: InboundContext) {
           },
         });
 
-        const dispatchBase = buildInboundReplyDispatchBase({
-          cfg,
-          channel: "clawgram",
-          accountId: route.accountId ?? accountId,
-          route,
-          storePath,
-          ctxPayload,
-          core: { channel: channelRuntime },
-        });
-        const { onModelSelected, ...replyPipeline } = createChannelReplyPipeline({
+        const { onModelSelected, ...replyPipeline } = createChannelMessageReplyPipeline({
           cfg,
           agentId: route.agentId,
           channel: "clawgram",
@@ -754,7 +745,7 @@ export async function handleInboundEvent(event: unknown, ctx: InboundContext) {
         // written after this instant may be salvaged. Same clock as
         // the transcript writer — both live in this process.
         const dispatchStartedAt = Date.now();
-        const dispatchResult = await dispatchBase.dispatchReplyWithBufferedBlockDispatcher({
+        const dispatchResult = await channelRuntime.reply.dispatchReplyWithBufferedBlockDispatcher({
           ctx: ctxPayload,
           cfg,
           dispatcherOptions: {
@@ -815,8 +806,10 @@ export async function handleInboundEvent(event: unknown, ctx: InboundContext) {
           counts: dispatchResult?.counts ?? null,
         });
 
-        const dispatchCounts = dispatchResult?.counts ?? { tool: 0, block: 0, final: 0 };
+        const dispatchCounts = resolveInboundReplyDispatchCounts(dispatchResult);
+        // Do not replay an answer when only the delivery acknowledgement failed.
         const nothingDelivered = dispatchResult?.queuedFinal !== true &&
+          !Object.values(dispatchResult?.settledReceipt?.counts ?? {}).some(c => c && typeof c === "object" && "failedAfterSend" in c && Number(c.failedAfterSend) > 0) &&
           (dispatchCounts.tool ?? 0) === 0 &&
           (dispatchCounts.block ?? 0) === 0 &&
           (dispatchCounts.final ?? 0) === 0;
