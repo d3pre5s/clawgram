@@ -9,6 +9,11 @@ recorded in `git log` only.
 
 ## [Unreleased]
 
+## [2.33.0] — 2026-12-30
+
+- Add an expiring owner-only receipt check for a single configured message.
+- Report terminal publication checks and avoid overlapping ClawHub wait loops.
+
 ## [2.32.0] — 2026-12-30
 
 ### Added

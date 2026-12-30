@@ -37,6 +37,7 @@ export type PluginConfig = {
    * and `groups`, which gate inbound handling, not history access.
    */
   readChats?: string[];
+  ownerReceipt?: { sha256: string; anchor: string; expiresAt: number };
   workFeed?: boolean;
   scheduledReadTargets?: string[];
   /**

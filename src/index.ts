@@ -1,3 +1,4 @@
+import { registerReceipt } from "./owner-receipt";
 import { registerFeed, type FeedRegistry } from "./work-feed";
 import { RuntimeMap } from './types';
 import { createChannelPlugin } from './channel';
@@ -15,6 +16,7 @@ const plugin = {
     registerInboundGuardStatus(api, guards);
     const feeds: FeedRegistry = new Map();
     registerFeed(api, feeds);
+    registerReceipt(api, runtimes);
 
     api.registerCli(({ program, config }: { program: any; config: any }) => {
       registerTelegramUserbotCli(program, config);

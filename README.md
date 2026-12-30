@@ -1077,3 +1077,14 @@ The admin-only `clawgram.workFeed.snapshot` RPC takes `accountId` and `key`
 Snapshots expire after two polling intervals. Check `startedAt` (Unix
 milliseconds) and `data.truncated` before using a result. Stop the account
 to discard the cache. Treat snapshots as private correspondence.
+
+### Checking a delivery to the owner
+
+An administrator can set an account's optional `ownerReceipt` to an object
+with `sha256` of the exact UTF-8 message, `anchor` (an earlier confirmed
+outgoing message ID as a string), and `expiresAt` (Unix milliseconds).
+The admin RPC `clawgram.ownerReceipt.check` takes `accountId`, `owner` and
+`text`. It only compares the configured message in the unique allowed owner
+DM. It returns a receipt status and the matching ID if found, without
+returning conversation text. A missing anchor or a partial match means
+unknown delivery. The check cannot send messages.
