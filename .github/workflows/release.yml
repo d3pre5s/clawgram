@@ -5,6 +5,10 @@ on:
     tags: ['v*']
   workflow_dispatch:
     inputs:
+      diagnose_version:
+        description: Read-only ClawHub attempt diagnostics for a stable version
+        type: string
+        required: false
       clawhub_only:
         description: Recover ClawHub for a release already published to npm
         type: boolean
@@ -28,7 +32,26 @@ env:
   RELEASE_REF: ${{ inputs.clawhub_only && inputs.release_tag || github.ref_name }}
 
 jobs:
+  diagnose:
+    if: inputs.diagnose_version && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: npm-publish
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Read publication status
+        env:
+          CLAWHUB_TOKEN: ${{ secrets.CLAWHUB_TOKEN }}
+          VERSION: ${{ inputs.diagnose_version }}
+        run: node --input-type=module -e 'import {diagnose} from "./scripts/clawhub-status.mjs"; await diagnose(process.env.VERSION,process.env.CLAWHUB_TOKEN)'
   npm:
+    if: ${{ !inputs.diagnose_version }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: npm-publish

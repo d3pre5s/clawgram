@@ -291,3 +291,11 @@ test("ClawHub login errors preserve diagnostics while redacting credentials and 
   assert.match(result.stderr, /401 Unauthorized/);
   assert.doesNotMatch(result.stderr + result.stdout, /dummy-test-token/);
 });
+
+test("ClawHub diagnostics bind a release and never include authorization in output", async () => {
+  const {inspectAttempt} = await import("../scripts/clawhub-status.mjs");
+  const result = { ...release, attemptId: "abc", publicationStatus: "failed", error: "timeout sample-value" };
+  const report = await inspectAttempt(release, "abc", "sample-value", async () => Response.json(result));
+  assert.equal(report.error,"timeout [redacted]");
+  await assert.rejects(inspectAttempt(release,"other","sample-value",async () => Response.json(result)),/Unexpected/);
+});
