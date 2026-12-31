@@ -9,6 +9,10 @@ recorded in `git log` only.
 
 ## [Unreleased]
 
+## [2.33.1] — 2026-12-31
+
+- Bound each scheduled Telegram read, ignore late results and serve overdue sources first.
+
 ## [2.33.0] — 2026-12-30
 
 - Add an expiring owner-only receipt check for a single configured message.

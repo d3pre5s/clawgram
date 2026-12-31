@@ -26,7 +26,7 @@ export function createFeed(cfg: any, accountId: string, gram: Source) {
       && isChatReadable(match[1], resolveAccountReadChats(cfg, accountId));
   }
 
-  async function collect(key: string) {
+  async function collect(key: string, active = () => true) {
     if (!allowed(key)) throw Error("feed disabled");
     const startedAt = Date.now();
     let data: unknown;
@@ -44,7 +44,7 @@ export function createFeed(cfg: any, accountId: string, gram: Source) {
       }
       data = result;
     }
-    if (allowed(key)) cache.set(key, { accountId, key, startedAt, data });
+    if (active() && allowed(key)) cache.set(key, { accountId, key, startedAt, data });
   }
 
   function get(key: string) {
@@ -56,11 +56,28 @@ export function createFeed(cfg: any, accountId: string, gram: Source) {
   async function tick() {
     if (stopped) return;
     const keys: string[] = [...(account.scheduledReadTargets ?? []), "roster"];
-    const due = keys.filter(k => allowed(k) && (next.get(k) ?? 0) <= Date.now());
-    const key = due.find(k => k.includes(":topic:")) ?? due[0];
+    const now = Date.now();
+    const due = keys.filter(k => allowed(k) && (next.get(k) ?? 0) <= now);
+    // Keep topic deadlines short without starving older dialog reads.
+    const key = due.sort((a,b) => (next.get(a) ?? now) - (next.get(b) ?? now)
+      || interval(a) - interval(b))[0];
     if (key) {
-      next.set(key, Date.now() + interval(key));
-      try { await collect(key); } catch { cache.delete(key); }
+      let active = true;
+      let deadline: ReturnType<typeof setTimeout> | undefined;
+      try {
+        await Promise.race([
+          collect(key, () => active),
+          new Promise<never>((_, reject) => {
+            deadline = setTimeout(() => reject(Error("feed timeout")), 12000);
+          }),
+        ]);
+      } catch {
+        cache.delete(key);
+      } finally {
+        active = false;
+        clearTimeout(deadline);
+        if (!stopped) next.set(key, Date.now() + interval(key));
+      }
     }
     if (!stopped) timer = setTimeout(tick, key ? 1500 : 5000);
   }
