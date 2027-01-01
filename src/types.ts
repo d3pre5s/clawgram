@@ -39,6 +39,8 @@ export type PluginConfig = {
   readChats?: string[];
   ownerReceipt?: { sha256: string; anchor: string; expiresAt: number };
   workFeed?: boolean;
+  workFeedForums?: string[];
+  workFeedDocuments?: { key: string; messageIds?: string[] }[];
   scheduledReadTargets?: string[];
   /**
    * Chats the account may MANAGE (2.12.0): add and remove members, appoint

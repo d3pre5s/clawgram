@@ -675,7 +675,7 @@ export class GramJsClientManager {
    * is also why `limit` is the real guard: a window spanning a quiet week and a
    * window spanning a busy hour cost the same request but not the same context.
    */
-  async listMessages(args: ListMessagesParams): Promise<{
+  async listMessages(args: ListMessagesParams, mediaById?: Map<string, unknown>): Promise<{
     chatId?: string;
     messages: HistoryMessage[];
     /** True when `limit` was reached, so the window may be incomplete. */
@@ -694,6 +694,9 @@ export class GramJsClientManager {
     const fetched = await this.client.getMessages(resolved.peer as any, query as any);
     const raw = Array.isArray(fetched) ? fetched : [];
 
+    if (mediaById) for (const msg of raw) {
+      if (msg?.media && msg.id != null) mediaById.set(String(msg.id),msg);
+    }
     return {
       chatId: resolved.chatId,
       messages: collectHistoryWindow(raw, {

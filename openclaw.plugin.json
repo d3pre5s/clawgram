@@ -473,6 +473,22 @@
                   }
                 },
                 "workFeed": { "type": "boolean", "description": "Publish short-lived operator-only snapshots of scheduledReadTargets in memory. Roster metadata requires discoverChats." },
+                "workFeedForums": {
+                  "type": "array", "uniqueItems": true,
+                  "items": { "type": "string", "pattern": "^-[1-9][0-9]*$" },
+                  "description": "Include the forum topic index for these exact scheduled parent chats."
+                },
+                "workFeedDocuments": {
+                  "type": "array", "maxItems": 4,
+                  "description": "Opt in exact scheduled sources for 500-message history and in-memory PDF/JPEG/PNG retrieval. Optional messageIds restrict downloads to a fixed set, otherwise latest 32 eligible per source.",
+                  "items": {
+                    "type": "object", "additionalProperties": false, "required": ["key"],
+                    "properties": {
+                      "key": { "type": "string", "pattern": "^-[1-9][0-9]*(:topic:[1-9][0-9]*)?$" },
+                      "messageIds": { "type": "array", "uniqueItems": true, "maxItems": 32, "items": { "type": "string", "pattern": "^[1-9][0-9]*$" } }
+                    }
+                  }
+                },
                 "scheduledReadTargets": {
                   "type": "array",
                   "items": { "type": "string", "pattern": "^-[1-9][0-9]*(:topic:[1-9][0-9]*)?$" },
