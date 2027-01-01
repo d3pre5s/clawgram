@@ -9,6 +9,12 @@ recorded in `git log` only.
 
 ## [Unreleased]
 
+## [2.34.0] — 2027-01-01
+
+- Scheduled feeds can include forum topic IDs and selected incoming PDFs and images.
+  Both options are off by default. An admin can retrieve verified chunks from the
+  in-memory cache without starting a Telegram request.
+
 ## [2.33.1] — 2026-12-31
 
 - Bound each scheduled Telegram read, ignore late results and serve overdue sources first.
